@@ -6,6 +6,6 @@ dist/
 .pytest_cache/
 .ipynb_checkpoints/
 .DS_Store
-._.DS_Store
+._*
 outputs/
 *.csv

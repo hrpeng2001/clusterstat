@@ -18,13 +18,20 @@ clusterstat nodes -n 'seismic[10-18]' --json
 
 Needs Python >= 3.8 and passwordless SSH (keys) to the nodes.
 
-1. Get a copy of the package folder `clusterstat/`, anywhere you like: `git clone` the
-   repository, or download it as a ZIP from GitHub and unzip it.
+1. Get a copy of the package folder, anywhere you like:
+
+```bash
+git clone https://github.com/hrpeng2001/clusterstat.git
+```
+
+or download the [ZIP](https://github.com/hrpeng2001/clusterstat/archive/refs/heads/main.zip)
+and unzip it (the folder is then called `clusterstat-main`).
+
 2. Activate the Python environment you want it in (conda env, venv, ...), go into the folder,
    and install:
 
 ```bash
-cd path/to/clusterstat
+cd clusterstat
 pip install .
 ```
 

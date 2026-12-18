@@ -125,9 +125,13 @@ or \texttt{pip install --user}. The system \texttt{python3} on the nodes is 3.6 
 % =====================================================================================
 \section{Installation}
 
-\textbf{1. Get the package folder.} Download it from GitHub (\emph{Code} $\rightarrow$
-\emph{Download ZIP}, then unzip) or clone it with \texttt{git clone}. Put the folder
-\texttt{clusterstat/} anywhere you like, for example in your home directory.
+\textbf{1. Get the package folder.} Put it anywhere you like, for example in your home directory:
+\begin{cmd}
+cd \~{}\\
+git clone https://github.com/hrpeng2001/clusterstat.git
+\end{cmd}
+Without git: open \texttt{https://github.com/hrpeng2001/clusterstat}, choose \emph{Code}
+$\rightarrow$ \emph{Download ZIP}, and unzip it. The folder is then called \texttt{clusterstat-main}.
 
 \textbf{2. Install it.} Activate the Python environment you want to use, go into the folder, and run
 \mbox{\texttt{pip install .}} (note the dot: ``this folder''):
@@ -140,6 +144,7 @@ pip copies the package into your environment, so you can delete or move the down
 afterwards. No conda environment? \mbox{\texttt{pip install --user .}} installs it for your user only.
 To update later, download the new version and run \mbox{\texttt{pip install .}} again.
 
+\keep{6\baselineskip}
 This also installs \texttt{rich} (for the tables). Check that it worked:
 \begin{cmd}
 clusterstat --version
