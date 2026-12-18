@@ -146,3 +146,7 @@ pytest -q                       # no ssh needed: remote output is canned
 ## Author
 
 Hongrui Peng, UT Austin, Jackson School of Geosciences. MIT license.
+
+## Acknowledgements
+
+Developed by Hongrui Peng with help from Claude (Anthropic) and ChatGPT (OpenAI).
