@@ -8,8 +8,10 @@ a config file.
 
 ```
 clusterstat                         # overview: every node + shared storage (~3 s)
+clusterstat watch                   # the same as a live view, until Ctrl-C
 clusterstat free --cores 16 --mem 64
 clusterstat procs --user $USER
+clusterstat agent-setup             # tell Claude Code / Codex how to use clusterstat
 clusterstat disks
 clusterstat nodes -n 'seismic[10-18]' --json
 ```
@@ -57,20 +59,40 @@ adds pandas for `to_dataframe()`.
 | command | what it shows |
 |---|---|
 | `overview` (default) | node table, one-line cluster summary, shared storage |
+| `watch` | the overview as a live terminal view (`--interval S`, `--sort idle`, Ctrl-C quits) |
 | `nodes` | CPU model/cores, measured CPU %, idle cores, load, memory, swap, GPUs (count, model, memory, utilisation), uptime |
 | `procs` | per node: processes, active (R/D) processes, busy cores, top users; per user: totals over nodes |
 | `disks` | local filesystems on each node (`df -l`, e.g. `/`, `/dfs`) |
 | `storage` | shared filesystems (`df` from the machine you run on) |
 | `free` | nodes ranked by how many copies of a job fit now (`--cores`, `--mem` GB, `--gpus`) |
 | `config show / path / init` | effective configuration / which file / write a template |
+| `agent-setup` | teach the AI agents on your account to use clusterstat (see below) |
 
-Options on every command: `--json`, `--csv FILE`, `--no-color`, `--strict`, `--config FILE`.
+Options on every reporting command (not `watch`, `config`, `agent-setup`): `--json`, `--csv FILE`, `--no-color`, `--strict`, `--config FILE`.
 Remote commands also take `-n/--nodes PATTERN`, `-x/--exclude PATTERN`, `--timeout S`, `--sample S`.
 `clusterstat <command> -h` lists the rest (`procs --top/--sort/--system/--by`,
 `free --reserve-cores/--reserve-mem/--all`, `storage --path`).
 
 Node patterns: `seismic[1-5,9]`, `n[01-10]` (padding kept), comma or space separated lists.
 Short names get the config `domain` appended (`seismic5` -> `seismic5.geo.utexas.edu`).
+
+### Live view
+
+`clusterstat watch` refreshes every 30 s (`--interval`, at least 10: each check logs in to every
+node). It fits itself to the window: if the nodes do not all fit, it says how many are hidden.
+Close it when you do not need it.
+
+### AI agents
+
+```bash
+clusterstat agent-setup            # once per account; --print shows the text without writing
+```
+
+Then ask your agent in plain words, e.g. "where can I run a 16-core, 64 GB job?". It writes a
+skill for Claude Code (`~/.claude/skills/clusterstat/SKILL.md`) and a marked section in Codex's
+`~/.codex/AGENTS.md` (the rest of that file is kept), for whichever of the two you have. Run it
+again after moving to another Python environment; `--remove` undoes it. Other agents: give them
+[`AGENTS.md`](AGENTS.md).
 
 ### Status values
 

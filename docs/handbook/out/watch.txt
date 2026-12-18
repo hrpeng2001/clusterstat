@@ -1,0 +1,17 @@
+clusterstat watch  updated 14:32:47  |  next in 26 s  |  Ctrl-C quits
+7/8 nodes up  |  351 idle of 400 cores  |  3469 of 3648 GB memory available  |  6 GPUs
+not ok: seismic8
+
+ Node           Status       CPU%     Idle  Load  Mem used  Avail  GPU
+ ──────────────────────────────────────────────────────────────────────────────────────────────────
+ seismic18      ok              0  128/128  0.00   23/503G   476G  1x RTX PRO 4000 Blackwell 0.2/2…
+ thunderhead-3  ok              0    96/96  0.00  21/1259G  1238G  -
+ seismic21      ok             25    48/64  0.25   32/503G   467G  1x RTX 4000 Ada 0.3/20G 0%
+ seismic16      ok             50    32/64  0.50  77/1007G   923G  1x RTX 4000 Ada 0.2/20G 0%
+ seismic1       ok              1    16/16  0.00    3/126G   121G  1x P1000 0.2/4G 0%
+ seismic3       ok              1    16/16  0.00    3/126G   122G  1x P1000 0.2/4G 0%
+ seismic2       ok              1    16/16  0.01    3/126G   122G  1x P1000 0.2/4G 0%
+ seismic8       unreachable                                        No route to host
+
+Storage:  /home/s1 83.6% (35.3 TB left)  |  /home/Mao_Lab 96.8% (3.2 TB left)  |
+/home/Mao_Data_Unbackedup 92.7% (2.5 TB left)

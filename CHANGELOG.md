@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.3.0 (2026-12-18)
+
+### New
+- `clusterstat watch`: the overview as a live terminal view (`--interval`, `--sort idle`,
+  `--count`). Fits the window, refreshes in the background, Ctrl-C quits at once.
+- `clusterstat agent-setup`: writes a Claude Code skill and/or a marked section in Codex's
+  `AGENTS.md`, so agents use clusterstat without being told about it. `--print` shows the text,
+  `--remove` undoes it; existing content is never changed.
+
+### Changed
+- Needs `rich` 10.16 or newer (was 10).
+
 ## 0.2.1 (2026-12-17)
 
 ### Fixed

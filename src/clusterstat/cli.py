@@ -1,4 +1,4 @@
-"""Command line: ``clusterstat {overview,nodes,procs,disks,storage,free,config}``.
+"""Command line: ``clusterstat {overview,watch,nodes,procs,disks,storage,free,config,agent-setup}``.
 
 Exit codes (stable, for scripts and agents):
   0  ran; at least one node/path answered (or everything answered with --strict)
@@ -24,15 +24,16 @@ EXIT_OK, EXIT_FAIL, EXIT_USAGE, EXIT_NO_FIT = 0, 1, 2, 3
 
 
 # ----------------------------------------------------------------------------- arguments
-def _common() -> argparse.ArgumentParser:
+def _common(output: bool = True) -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(add_help=False)
     g = p.add_argument_group("common options")
     g.add_argument("--config", metavar="FILE", help="config file (default: $CLUSTERSTAT_CONFIG, "
                    "then ~/.config/clusterstat/config.toml, then built-in)")
-    g.add_argument("--json", action="store_true", help="print JSON instead of tables")
-    g.add_argument("--csv", metavar="FILE", help="also write the table to a CSV file")
     g.add_argument("--no-color", action="store_true", help="plain tables")
-    g.add_argument("--strict", action="store_true", help="exit 1 if any node or path failed")
+    if output:
+        g.add_argument("--json", action="store_true", help="print JSON instead of tables")
+        g.add_argument("--csv", metavar="FILE", help="also write the table to a CSV file")
+        g.add_argument("--strict", action="store_true", help="exit 1 if any node or path failed")
     return p
 
 
@@ -56,6 +57,7 @@ def build_parser() -> argparse.ArgumentParser:
                     "and where a job fits. Add --json to any command for machine-readable output.",
         epilog="Examples:\n"
                "  clusterstat                       # overview (nodes + storage)\n"
+               "  clusterstat watch                 # the same, refreshed until Ctrl-C\n"
                "  clusterstat free --cores 16 --mem 64\n"
                "  clusterstat procs --user $USER\n"
                "  clusterstat nodes -n 'seismic[1-5]' --json\n",
@@ -64,6 +66,14 @@ def build_parser() -> argparse.ArgumentParser:
     sub = ap.add_subparsers(dest="command")
 
     sub.add_parser("overview", parents=[common, remote], help="nodes summary + shared storage (default)")
+    p = sub.add_parser("watch", parents=[_common(output=False), remote],
+                       help="live view of the overview in the terminal (Ctrl-C quits)")
+    p.add_argument("--interval", type=float, default=30, metavar="S",
+                   help="seconds between checks (default 30, at least 10)")
+    p.add_argument("--sort", choices=["node", "idle"], default="node",
+                   help="node: configured order (default); idle: most idle cores first")
+    p.add_argument("--count", type=int, default=0, metavar="N", help="stop after N checks (default: run until Ctrl-C)")
+
     sub.add_parser("nodes", parents=[common, remote], help="CPU, load, memory, GPU per node")
 
     p = sub.add_parser("procs", parents=[common, remote], help="per-user processes, CPU and memory per node")
@@ -93,6 +103,13 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("action", choices=["show", "path", "init"], nargs="?", default="show")
     p.add_argument("--config", metavar="FILE")
     p.add_argument("--force", action="store_true", help="init: overwrite an existing file")
+
+    p = sub.add_parser("agent-setup", help="tell AI agents on your account (Claude Code, Codex) how to use clusterstat")
+    p.add_argument("--agent", choices=["auto", "claude", "codex", "all"], default="auto",
+                   help="auto: every agent whose settings folder exists (default)")
+    p.add_argument("--print", dest="show", action="store_true", help="only show what would be written, and where")
+    p.add_argument("--remove", action="store_true", help="take the instructions out again")
+    p.add_argument("--config", metavar="FILE", help="settings file the agent should use")
     return ap
 
 
@@ -251,6 +268,25 @@ def cmd_overview(args) -> int:
     return code
 
 
+def cmd_watch(args) -> int:
+    from .nodes import get_nodes
+    from .storage import get_storage
+    from .watch import MIN_INTERVAL, run_watch
+    if not args.interval >= MIN_INTERVAL:
+        raise ConfigError("--interval must be at least %g seconds (each check logs in to every node)" % MIN_INTERVAL)
+    if args.count < 0:
+        raise ConfigError("--count must be >= 0")
+    cfg = _cfg(args)
+    hosts = _hosts(args, cfg)
+    con = _console(args)
+    if not con.is_terminal or con.is_dumb_terminal:
+        raise ConfigError("watch needs an interactive terminal; use `clusterstat overview` (or --json) instead")
+    recs = run_watch(con, cfg, lambda: get_nodes(hosts, cfg),
+                     lambda: get_storage(cfg.get("storage_paths", [])),
+                     interval=args.interval, count=args.count, sort=args.sort)
+    return EXIT_OK if recs is None else _exit_code([r["status"] for r in recs], False)
+
+
 def cmd_free(args) -> int:
     from .nodes import get_nodes
     from .placement import COLUMNS, suggest
@@ -311,7 +347,33 @@ def cmd_config(args) -> int:
     return EXIT_OK
 
 
-COMMANDS = {"overview": cmd_overview, "nodes": cmd_nodes, "procs": cmd_procs, "disks": cmd_disks,
+def cmd_agent_setup(args) -> int:
+    from . import agent_setup as A
+    cfg = load_config(args.config)
+    agents = A.choose(args.agent)
+    if not agents:
+        print("No AI agent found (looked for %s). Choose one with --agent claude or --agent codex."
+              % " and ".join(str(A.agent_home(a)) for a in A.AGENTS), file=sys.stderr)
+        return EXIT_FAIL
+    texts = A.instructions(cfg)
+    for a in agents:
+        if args.show:
+            print("# %s: %s\n%s" % (a, A.target(a), texts[a]))
+            continue
+        try:
+            what = A.remove(a) if args.remove else A.install(a, texts[a])
+        except OSError as e:
+            print("clusterstat: %s: %s" % (A.target(a), e), file=sys.stderr)
+            return EXIT_FAIL
+        print("%-7s %-13s %s" % (a, what, A.target(a)))
+        if a == "codex" and not args.remove and (A.agent_home(a) / "AGENTS.override.md").exists():
+            print("        note: AGENTS.override.md exists there, and Codex reads it instead of AGENTS.md")
+    if not args.show and not args.remove:
+        print("Start a new agent session, then ask for example: where can I run a 16-core, 64 GB job?")
+    return EXIT_OK
+
+
+COMMANDS = {"watch": cmd_watch, "agent-setup": cmd_agent_setup, "overview": cmd_overview, "nodes": cmd_nodes, "procs": cmd_procs, "disks": cmd_disks,
             "storage": cmd_storage, "free": cmd_free, "config": cmd_config}
 
 

@@ -6,6 +6,7 @@ It is read-only: it never starts, stops, or changes anything on the nodes.
 ## Rules
 
 - Always pass `--json` and parse stdout. Tables are for people and may change.
+- Do not run `clusterstat watch`: it is a live view for people and runs until Ctrl-C.
 - Check the exit code: `0` ran, `1` nothing answered (or `--strict` failure), `2` bad
   arguments/config, `3` `free` found no node that fits.
 - A node whose `status` is not `"ok"` is not usable right now; do not place work on it.

@@ -13,7 +13,7 @@ license = { text = "MIT" }
 authors = [{ name = "Hongrui Peng" }]
 requires-python = ">=3.8"
 dependencies = [
-    "rich>=10",
+    "rich>=10.16",
     "tomli>=1.1; python_version < '3.11'",
 ]
 

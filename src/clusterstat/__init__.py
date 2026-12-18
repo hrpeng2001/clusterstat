@@ -11,7 +11,7 @@ Library use (notebooks, scripts)::
 """
 from __future__ import annotations
 
-__version__ = "0.2.1"
+__version__ = "0.3.0"
 
 from .config import ConfigError, expand_nodes, load_config, resolve_hosts  # noqa: E402
 from .disks import get_disks  # noqa: E402

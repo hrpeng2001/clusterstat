@@ -34,7 +34,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \fancyhead[L]{\sffamily\small\color{gray} clusterstat handbook}
-\fancyhead[R]{\sffamily\small\color{gray} version 0.2}
+\fancyhead[R]{\sffamily\small\color{gray} version 0.3}
 \fancyfoot[C]{\sffamily\small\thepage}
 \renewcommand{\headrulewidth}{0.3pt}
 
@@ -55,6 +55,8 @@
   \vskip\z@\@plus\dimen@\penalty-100\vskip\z@\@plus-\dimen@\endgroup}
 \makeatother
 \newcommand{\opt}[1]{\texttt{#1}}
+% room for two-digit section numbers in the contents
+\makeatletter\patchcmd{\l@section}{1.5em}{1.8em}{}{}\patchcmd{\l@section}{1.0em}{0.7em}{}{}\makeatother
 
 \begin{document}
 
@@ -68,16 +70,17 @@
 
 \vspace{0.5em}
 \begin{tcolorbox}[colback=shade, colframe=accent, boxrule=0.6pt, arc=2pt, left=8pt, right=8pt,
-  fonttitle=\sffamily\bfseries, title=The five commands you will use most, coltitle=white]
+  fonttitle=\sffamily\bfseries, title=The six commands you will use most, coltitle=white]
 \renewcommand{\arraystretch}{1.15}
 \begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
 clusterstat & Overview: every node (CPU, memory, GPU) and the shared storage. \\
+clusterstat watch & The same as a live view that refreshes itself. \\
 clusterstat free -c 16 -m 64 & Which nodes can take a job of 16 cores and 64 GB, and how many copies. \\
 clusterstat procs & Who is using which node, measured in busy cores and memory. \\
 clusterstat procs -u \$USER & Where your own processes are running. \\
 clusterstat disks & Local disks on every node (for example \texttt{/scratch1}, \texttt{/dfs}). \\
 \end{tabularx}
-Add \opt{--json} to any command for machine-readable output, and \opt{-h} for help.
+Add \opt{--json} to any of them except \texttt{watch} for machine-readable output, and \opt{-h} for help.
 \end{tcolorbox}
 
 \tableofcontents
@@ -187,6 +190,23 @@ How to read the node table:
 In this example, seismic8 is down, seismic16 is half busy (a 32-core job runs there), and
 \texttt{/home/Mao\_Lab} is almost full.
 
+\keep{26\baselineskip}
+\subsection{Live view: \texttt{clusterstat watch}}
+
+\texttt{watch} shows the same information as a live view that refreshes itself until you press
+\textbf{Ctrl-C}:
+\begin{cmd}
+clusterstat watch --sort idle
+\end{cmd}
+\outfile{watch.txt}
+\begin{itemize}
+  \item \opt{--sort idle} puts the nodes with the most idle cores first; without it, nodes keep their usual order.
+  \item \opt{--interval 60} checks once a minute. The default is 30 seconds and the minimum 10, because
+        every check logs in to every node. Please close it when you are done.
+  \item If the window is too small for all nodes, a yellow line says how many are hidden.
+\end{itemize}
+(This example was limited to eight nodes with \opt{-n}.)
+
 \keep{24\baselineskip}
 \subsection{Where does my job fit? \texttt{clusterstat free}}
 
@@ -205,9 +225,9 @@ clusterstat free --cores 16 --mem 64 --reserve-cores 2
   \item \opt{--all} also lists reachable nodes with zero slots.
 \end{itemize}
 
+\keep{24\baselineskip}
 \subsection{Who is using the nodes? \texttt{clusterstat procs}}
 
-\keep{20\baselineskip}
 \begin{cmd}
 clusterstat procs -n 'seismic[14-16]' --top 3
 \end{cmd}
@@ -224,7 +244,6 @@ Each user entry reads \texttt{name  busy-cores  memory  (processes/active)}. For
   \item System and service accounts (root, monitoring agents, \dots) are hidden; \opt{--system} shows them.
 \end{itemize}
 
-\keep{20\baselineskip}
 \subsection{Disks: \texttt{clusterstat disks} and \texttt{clusterstat storage}}
 
 \texttt{disks} lists the local disks of every node (useful for fast scratch space);
@@ -244,6 +263,7 @@ clusterstat disks -n 'seismic[1,3,21]'
 \textbf{\sffamily I want to \dots} & \textbf{\sffamily\normalsize Run} \\
 \midrule
 see the state of the whole cluster & clusterstat \\
+keep an eye on the cluster & clusterstat watch \\
 run 10 jobs of 8 cores and 32 GB & clusterstat free -c 8 -m 32 --reserve-cores 2 \\
 run a GPU job & clusterstat free -c 4 -m 32 -g 1 \\
 check that my jobs are still running & clusterstat procs -u \$USER --by user \\
@@ -251,6 +271,7 @@ find out who is loading seismic16 & clusterstat procs -n seismic16 --top 10 \\
 see who uses the most memory & clusterstat procs --sort mem --by user \\
 know if there is space for my output & clusterstat storage \\
 find a large local scratch disk & clusterstat disks \\
+let my AI agent answer such questions & clusterstat agent-setup \\
 check only a few nodes & clusterstat -n 'seismic[10-15]' \\
 skip a node that is known to be down & clusterstat -x seismic8 \\
 keep a record in a spreadsheet & clusterstat nodes --csv nodes.csv \\
@@ -324,7 +345,7 @@ Keys you delete keep their built-in values. \opt{--config FILE} uses another fil
 \keep{12\baselineskip}
 \section{Scripts, notebooks and AI agents}
 
-\textbf{JSON output.} Every command accepts \opt{--json}. The tables are for people; scripts and
+\textbf{JSON output.} Every command that reports a status accepts \opt{--json}. The tables are for people; scripts and
 AI agents should always use JSON. Example (shortened):
 \begin{cmd}
 clusterstat free -c 16 -m 64 -n 'seismic[16,18]' --json
@@ -357,9 +378,27 @@ cs.to_dataframe(nodes)                      # pandas table (needs pandas)
 \end{Verbatim}
 A ready-made notebook is in \texttt{examples/cluster\_check.ipynb} in the package folder.
 
-\textbf{AI agents} (Claude Code and others): point the agent to \texttt{AGENTS.md} in the package
-folder. It tells the agent which command answers which question, how to read the JSON, and to
-leave room for other users.
+\keep{20\baselineskip}
+\subsection*{AI agents (Claude Code, Codex)}
+An agent does not know that \cs{} exists until you tell it. Run this once:
+\begin{cmd}
+clusterstat agent-setup
+\end{cmd}
+Then start a new agent session and ask in plain words, for example:
+\emph{``Where can I run a 16-core, 64 GB job?''}, \emph{``Are my jobs still running?''}, or
+\emph{``Which disks are almost full?''}
+
+\begin{itemize}
+  \item It writes a short instruction file for each agent you have:
+        \texttt{\~{}/.claude/skills/clusterstat/SKILL.md} for Claude Code, and a marked section in
+        \texttt{\~{}/.codex/AGENTS.md} for Codex. Anything else in that file stays as it is.
+  \item \opt{--print} shows the text without writing anything; \opt{--remove} takes it out again.
+  \item Run it again if you install \cs{} in another Python environment, because the instructions
+        contain the full path of the command.
+  \item The agent must run on a machine that can reach the nodes, and it may ask you for permission
+        to run the command.
+  \item Other agents: give them the file \texttt{AGENTS.md} from the package folder.
+\end{itemize}
 
 % =====================================================================================
 \section{Good to know}
@@ -390,6 +429,7 @@ leave room for other users.
 \textrm{\textbf{\sffamily Command / option}} & \textbf{\sffamily What it does} \\
 \midrule
 clusterstat [overview] & Nodes, one-line summary, shared storage (the default). \\
+clusterstat watch & Live view until Ctrl-C. \opt{--interval S}, \opt{--sort node|idle}, \opt{--count N}. \\
 clusterstat nodes & Node table only (plus swap and uptime in \opt{--json}). \\
 clusterstat procs & Processes per node and per user. \opt{-u USER}, \opt{--top N}, \opt{--sort cpu|mem|procs|active},
   \opt{--by both|node|user}, \opt{--system}. \\
@@ -398,6 +438,7 @@ clusterstat storage & Shared storage. \opt{-p PATH} checks other paths. \\
 clusterstat free & Nodes that fit a job. \opt{-c CORES}, \opt{-m GB}, \opt{-g GPUS}, \opt{--reserve-cores},
   \opt{--reserve-mem}, \opt{--all}. \\
 clusterstat config & \opt{show} (default), \opt{path}, \opt{init [--force]}. \\
+clusterstat agent-setup & Teach AI agents to use \cs{}. \opt{--agent claude|codex|all}, \opt{--print}, \opt{--remove}. \\
 \midrule
 -n, --nodes PATTERN & Check these nodes (repeatable). \\
 -x, --exclude PATTERN & Skip these nodes. \\

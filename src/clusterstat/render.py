@@ -24,7 +24,7 @@ def console(no_color: bool = False) -> Console:
     return Console(no_color=no_color, highlight=False, width=width)
 
 
-def _table(title: str) -> Table:
+def _table(title: Optional[str]) -> Table:
     """Light style (no vertical borders) so tables fit ~80-column terminals."""
     return Table(title=title, box=box.SIMPLE_HEAD, pad_edge=False, collapse_padding=True,
                  header_style="bold")
@@ -48,13 +48,16 @@ def _err(r: Dict[str, Any]) -> str:
     return "[dim]%s[/]" % (r.get("error") or "")
 
 
-def nodes_table(rows: Sequence[Dict[str, Any]], th: Dict[str, float]) -> Table:
+def nodes_table(rows: Sequence[Dict[str, Any]], th: Dict[str, float], one_line: bool = False,
+                gpu_width: Optional[int] = None) -> Table:
     # Compact so one node fits on one line of a ~90-column terminal; full detail is in --json.
-    t = _table("Nodes")
+    # one_line (watch): no title, and GPU cells are cut to gpu_width instead of wrapped.
+    t = _table(None if one_line else "Nodes")
     num = {"justify": "right", "no_wrap": True}
     for c, kw in [("Node", {"style": "cyan", "no_wrap": True}), ("Status", {"no_wrap": True}),
                   ("CPU%", num), ("Idle", num), ("Load", num), ("Mem used", num), ("Avail", num),
-                  ("GPU", {})]:  # the only column that wraps when the terminal is narrow
+                  ("GPU", {"no_wrap": one_line, "overflow": "ellipsis",
+                           "max_width": gpu_width})]:  # the only column that wraps when the terminal is narrow
         t.add_column(c, **kw)
     for r in rows:
         if r["status"] != "ok":
@@ -177,6 +180,18 @@ def storage_table(rows: Sequence[Dict[str, Any]], th: Dict[str, float]) -> Table
                   "%s TB" % _f(r["used_tb"], "%.2f"), "%s TB" % _f(r["available_tb"], "%.2f"),
                   "%s TB" % _f(r["total_tb"], "%.2f"), r["mountpoint"] or "")
     return t
+
+
+def storage_line(rows: Sequence[Dict[str, Any]], th: Dict[str, float]) -> str:
+    """``Storage:  /home/s1 83.5% (35.4 TB left)  |  ...``"""
+    parts = []
+    for r in rows:
+        if r["status"] != "ok":
+            parts.append("%s %s" % (r["path"], _status(r["status"])))
+            continue
+        c = _lvl(r["used_pct"], th["disk_warn"], th["disk_crit"])
+        parts.append("%s [%s]%s%%[/] (%s TB left)" % (r["path"], c, _f(r["used_pct"]), _f(r["available_tb"])))
+    return "[bold]Storage:[/]  " + "  |  ".join(parts)
 
 
 def free_table(rows: Sequence[Dict[str, Any]], request: str) -> Table:
