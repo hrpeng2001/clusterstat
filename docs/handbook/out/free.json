@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "command": "free",
+  "generated_at": "2026-12-08T23:34:05-06:00",
+  "config": "built-in",
+  "request": {
+    "cores": 16.0,
+    "mem_gb": 64.0,
+    "gpus": 0,
+    "reserve_cores": 0,
+    "reserve_mem_gb": 0
+  },
+  "total_slots": 8,
+  "nodes_not_ok": [],
+  "nodes": [
+    {
+      "node": "seismic18",
+      "slots": 7,
+      "free_cores": 127.8,
+      "free_mem_gb": 475.7,
+      "free_gpus": 1,
+      "cpu_cores": 128,
+      "cpu_used_pct": 0.03,
+      "load_1m": 0.22,
+      "mem_total_gb": 502.82,
+      "gpu_names": "NVIDIA RTX PRO 4000 Blackwell",
+      "host": "seismic18.geo.utexas.edu"
+    },
+    {
+      "node": "seismic16",
+      "slots": 1,
+      "free_cores": 31.9,
+      "free_mem_gb": 975.8,
+      "free_gpus": 1,
+      "cpu_cores": 64,
+      "cpu_used_pct": 50.09,
+      "load_1m": 32.08,
+      "mem_total_gb": 1006.85,
+      "gpu_names": "NVIDIA RTX 4000 Ada Generation",
+      "host": "seismic16.geo.utexas.edu"
+    }
+  ]
+}

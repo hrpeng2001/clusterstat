@@ -1,0 +1,10 @@
+                        Local disks
+
+ Node       Mount       Use%   Used    Avail    Total  Type
+ ──────────────────────────────────────────────────────────
+ seismic1   /          11.3%  79 GB   620 GB   700 GB  xfs
+            /dfs        0.7%   8 GB  1.05 TB  1.06 TB  xfs
+ seismic3   /          17.1%  86 GB   414 GB   500 GB  xfs
+ seismic21  /           5.2%  97 GB  1.70 TB  1.80 TB  xfs
+            /scratch1   0.7%  52 GB  7.22 TB  7.28 TB  xfs
+

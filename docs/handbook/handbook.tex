@@ -1,0 +1,410 @@
+% clusterstat handbook. Build: xelatex handbook.tex (twice, for the table of contents).
+% Example outputs in out/ are real runs (December 2026); user names in the process example are anonymised.
+\documentclass[10pt,letterpaper]{article}
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}[Scale=0.92]
+\setsansfont{DejaVu Sans}[Scale=0.92]
+\setmonofont{DejaVu Sans Mono}[Scale=0.85]
+\usepackage[margin=0.9in]{geometry}
+\usepackage{xcolor}
+\usepackage{fancyvrb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{HTML}{1F5A96}
+\definecolor{shade}{HTML}{F3F5F8}
+\definecolor{tipbg}{HTML}{EEF6EE}
+\definecolor{tipfr}{HTML}{3B7D3B}
+\definecolor{warnbg}{HTML}{FDF3E7}
+\definecolor{warnfr}{HTML}{B5651D}
+
+\titleformat{\section}{\sffamily\Large\bfseries\color{accent}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries}{\thesubsection}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.4em}{0.5em}
+\titlespacing*{\subsection}{0pt}{1.0em}{0.3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{itemsep=0.15em, topsep=0.3em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\sffamily\small\color{gray} clusterstat handbook}
+\fancyhead[R]{\sffamily\small\color{gray} version 0.2}
+\fancyfoot[C]{\sffamily\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+% Command you type
+\newtcolorbox{cmd}{colback=shade, colframe=shade, boxrule=0pt, arc=2pt,
+  left=6pt, right=6pt, top=3pt, bottom=3pt, fontupper=\ttfamily\small}
+% Terminal output (real runs)
+\newcommand{\outfile}[1]{\begin{tcolorbox}[colback=white, colframe=gray!45, boxrule=0.4pt, arc=2pt,
+  left=4pt, right=4pt, top=2pt, bottom=2pt]\VerbatimInput[fontsize=\fontsize{7}{8.2}\selectfont]{out/#1}\end{tcolorbox}}
+\newtcolorbox{tip}[1][Tip]{colback=tipbg, colframe=tipfr, boxrule=0.5pt, arc=2pt, left=6pt, right=6pt,
+  top=3pt, bottom=3pt, fonttitle=\sffamily\bfseries\small, title=#1, coltitle=white}
+\newtcolorbox{warn}[1][Note]{colback=warnbg, colframe=warnfr, boxrule=0.5pt, arc=2pt, left=6pt, right=6pt,
+  top=3pt, bottom=3pt, fonttitle=\sffamily\bfseries\small, title=#1, coltitle=white}
+\newcommand{\cs}{\texttt{clusterstat}}
+% Start a new page unless #1 of vertical space is left (same idea as needspace.sty).
+\makeatletter
+\newcommand{\keep}[1]{\par\penalty-100\begingroup\setlength{\dimen@}{#1}%
+  \vskip\z@\@plus\dimen@\penalty-100\vskip\z@\@plus-\dimen@\endgroup}
+\makeatother
+\newcommand{\opt}[1]{\texttt{#1}}
+
+\begin{document}
+
+\begin{center}
+  {\sffamily\fontsize{26}{30}\selectfont\bfseries\color{accent} clusterstat}\\[0.4em]
+  {\sffamily\Large A short handbook for new users}\\[0.8em]
+  {\small Check the seismic cluster before you run on it: which nodes are up, how busy they are,\\
+  who is using them, how full the disks are, and where your job fits.}\\[0.8em]
+  {\small Hongrui Peng \quad$\cdot$\quad UT Austin, Jackson School of Geosciences \quad$\cdot$\quad December 2026}
+\end{center}
+
+\vspace{0.5em}
+\begin{tcolorbox}[colback=shade, colframe=accent, boxrule=0.6pt, arc=2pt, left=8pt, right=8pt,
+  fonttitle=\sffamily\bfseries, title=The five commands you will use most, coltitle=white]
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+clusterstat & Overview: every node (CPU, memory, GPU) and the shared storage. \\
+clusterstat free -c 16 -m 64 & Which nodes can take a job of 16 cores and 64 GB, and how many copies. \\
+clusterstat procs & Who is using which node, measured in busy cores and memory. \\
+clusterstat procs -u \$USER & Where your own processes are running. \\
+clusterstat disks & Local disks on every node (for example \texttt{/scratch1}, \texttt{/dfs}). \\
+\end{tabularx}
+Add \opt{--json} to any command for machine-readable output, and \opt{-h} for help.
+\end{tcolorbox}
+
+\tableofcontents
+
+% =====================================================================================
+\section{What clusterstat is}
+
+\cs{} is a small command-line tool (and Python package) that logs in to each cluster node
+over SSH, reads standard Linux status information (\texttt{/proc}, \texttt{free}, \texttt{df},
+\texttt{ps}, \texttt{nvidia-smi}), and shows it as one table. All nodes are queried at the
+same time, so a check of the whole cluster takes about 3 seconds.
+
+It replaces the habit of logging in to node after node and running \texttt{top},
+\texttt{htop}, \texttt{nvidia-smi} and \texttt{df -h} by hand.
+
+\textbf{What it does not do.}
+\begin{itemize}
+  \item It is \textbf{read-only}: it never starts, stops or changes anything, and installs nothing on the nodes.
+  \item It is \textbf{not a scheduler}: it does not reserve resources. The numbers are a snapshot;
+        someone may start a job a minute later.
+  \item It shows what \emph{you} can see over SSH. If you cannot log in to a node, neither can \cs.
+\end{itemize}
+
+% =====================================================================================
+\section{Before you start}
+
+You need two things.
+
+\textbf{1. Passwordless SSH to the nodes.} \cs{} uses the normal \texttt{ssh} command in
+batch mode, so it never asks for a password. Test it on one node:
+\begin{cmd}
+ssh -o BatchMode=yes seismic3.geo.utexas.edu hostname
+\end{cmd}
+If this prints the node name, you are ready. If it fails with \emph{Permission denied},
+set up a key once. Your home directory is shared by all seismic nodes, so one key works everywhere:
+\begin{cmd}
+ssh-keygen -t ed25519          \# press Enter to accept the defaults\\
+cat \~{}/.ssh/id\_ed25519.pub >> \~{}/.ssh/authorized\_keys\\
+chmod 600 \~{}/.ssh/authorized\_keys
+\end{cmd}
+
+\textbf{2. Python 3.8 or newer} in an environment you control: your own conda environment
+or \texttt{pip install --user}. The system \texttt{python3} on the nodes is 3.6 and is too old.
+
+% =====================================================================================
+\section{Installation}
+
+\textbf{1. Get the package folder.} Download it from GitHub (\emph{Code} $\rightarrow$
+\emph{Download ZIP}, then unzip) or clone it with \texttt{git clone}. Put the folder
+\texttt{clusterstat/} anywhere you like, for example in your home directory.
+
+\textbf{2. Install it.} Activate the Python environment you want to use, go into the folder, and run
+\mbox{\texttt{pip install .}} (note the dot: ``this folder''):
+\begin{cmd}
+conda activate myenv          \# or your own venv\\
+cd \~{}/clusterstat\\
+pip install .
+\end{cmd}
+pip copies the package into your environment, so you can delete or move the downloaded folder
+afterwards. No conda environment? \mbox{\texttt{pip install --user .}} installs it for your user only.
+To update later, download the new version and run \mbox{\texttt{pip install .}} again.
+
+This also installs \texttt{rich} (for the tables). Check that it worked:
+\begin{cmd}
+clusterstat --version
+\end{cmd}
+
+\begin{warn}[If something goes wrong]
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{\texttt{clusterstat: command not found}} after \texttt{pip install --user}: add
+        \texttt{\~{}/.local/bin} to your \texttt{PATH}. In a conda environment, activate that environment first.
+  \item \textbf{pip fails while building the package}: your \texttt{pip} may be old.
+        Run \texttt{pip install -U pip} and install again.
+\end{itemize}
+\end{warn}
+
+% =====================================================================================
+\section{A tour of the commands}
+
+All examples below are real runs on the seismic cluster. In the process tables, other users'
+names were replaced by \emph{alice}, \emph{bob}, \dots
+
+\subsection{Overview: \texttt{clusterstat}}
+
+Running \cs{} with no arguments shows every node and the shared storage. Here it is limited to
+a few nodes with \opt{-n} (Section~\ref{sec:select}):
+\begin{cmd}
+clusterstat -n 'seismic[1-3,8,16,18],thunderhead-3'
+\end{cmd}
+\outfile{overview.txt}
+
+How to read the node table:
+\begin{itemize}
+  \item \textbf{CPU\%}: how busy the CPUs were, measured over one second. \textbf{Idle}: idle cores / all cores.
+  \item \textbf{Load}: the 1-minute load average divided by the number of cores. About 1 means every core is busy.
+  \item \textbf{Mem used} and \textbf{Avail}: memory used by programs, and memory a new job can still get
+        (this includes reclaimable file cache, so it is the number to look at).
+  \item \textbf{GPU}: count, model, GPU memory used/total, and utilisation.
+  \item In a colour terminal, CPU and memory turn yellow above 30\,\% and red above 70\,\%;
+        storage turns yellow at 75\,\% and red at 90\,\%.
+\end{itemize}
+In this example, seismic8 is down, seismic16 is half busy (a 32-core job runs there), and
+\texttt{/home/Mao\_Lab} is almost full.
+
+\keep{24\baselineskip}
+\subsection{Where does my job fit? \texttt{clusterstat free}}
+
+Tell \cs{} what \emph{one} job needs; it lists the nodes that can take it now and how many copies
+(\emph{slots}) fit on each:
+\begin{cmd}
+clusterstat free --cores 16 --mem 64 --reserve-cores 2
+\end{cmd}
+\outfile{free.txt}
+
+\begin{itemize}
+  \item \opt{--cores} cores per job, \opt{--mem} GB per job, \opt{--gpus} GPUs per job.
+  \item \opt{--reserve-cores}, \opt{--reserve-mem}: leave this much free on every node for others.
+  \item Free cores are counted conservatively (the smaller of the measured idle cores and
+        \emph{cores minus load}); a GPU counts as free when it is almost idle.
+  \item \opt{--all} also lists reachable nodes with zero slots.
+\end{itemize}
+
+\subsection{Who is using the nodes? \texttt{clusterstat procs}}
+
+\keep{20\baselineskip}
+\begin{cmd}
+clusterstat procs -n 'seismic[14-16]' --top 3
+\end{cmd}
+\outfile{procs.txt}
+
+Each user entry reads \texttt{name  busy-cores  memory  (processes/active)}. For example,
+\texttt{erin 32.0c 22.6G (39/32)} means erin's 39 processes kept 32 cores busy and hold
+22.6 GB of memory, and 32 of them were running at that moment.
+
+\begin{itemize}
+  \item \opt{-u USER} shows only that user (repeat for more users); \opt{-u \$USER} shows your own jobs.
+  \item \opt{--sort cpu|mem|procs|active} changes the order; \opt{--top N} the number of users per node.
+  \item \opt{--by node} or \opt{--by user} shows only one of the two tables.
+  \item System and service accounts (root, monitoring agents, \dots) are hidden; \opt{--system} shows them.
+\end{itemize}
+
+\keep{20\baselineskip}
+\subsection{Disks: \texttt{clusterstat disks} and \texttt{clusterstat storage}}
+
+\texttt{disks} lists the local disks of every node (useful for fast scratch space);
+\texttt{storage} checks the shared network storage (\texttt{/home/s1}, \texttt{/home/Mao\_Lab}, \dots)
+from the machine you are on. \texttt{storage} is also part of the overview.
+\begin{cmd}
+clusterstat disks -n 'seismic[1,3,21]'
+\end{cmd}
+\outfile{disks.txt}
+
+% =====================================================================================
+\section{Everyday recipes}
+
+\renewcommand{\arraystretch}{1.25}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.36\linewidth} >{\ttfamily\small\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{\sffamily I want to \dots} & \textbf{\sffamily\normalsize Run} \\
+\midrule
+see the state of the whole cluster & clusterstat \\
+run 10 jobs of 8 cores and 32 GB & clusterstat free -c 8 -m 32 --reserve-cores 2 \\
+run a GPU job & clusterstat free -c 4 -m 32 -g 1 \\
+check that my jobs are still running & clusterstat procs -u \$USER --by user \\
+find out who is loading seismic16 & clusterstat procs -n seismic16 --top 10 \\
+see who uses the most memory & clusterstat procs --sort mem --by user \\
+know if there is space for my output & clusterstat storage \\
+find a large local scratch disk & clusterstat disks \\
+check only a few nodes & clusterstat -n 'seismic[10-15]' \\
+skip a node that is known to be down & clusterstat -x seismic8 \\
+keep a record in a spreadsheet & clusterstat nodes --csv nodes.csv \\
+\bottomrule
+\end{tabularx}
+
+\begin{tip}[Be a good neighbour]
+The nodes are shared. Use \opt{--reserve-cores} so that you never fill a node completely, and
+re-check with \texttt{clusterstat free} right before you start a large batch.
+\end{tip}
+
+% =====================================================================================
+\section{Choosing nodes}\label{sec:select}
+
+Every command that talks to the nodes accepts:
+{\sloppy
+\begin{itemize}
+  \item \opt{-n PATTERN}: nodes to check instead of the default list. Patterns: \texttt{seismic5},
+        \texttt{seismic[1-5]}, \texttt{seismic[1-5,9,12]}, or a comma-separated list such as
+        \texttt{seismic3,thunderhead-3}. Quote patterns with brackets: \texttt{-n 'seismic[1-5]'}.
+  \item \opt{-x PATTERN}: nodes to skip.
+\end{itemize}
+}
+Short names get \texttt{.geo.utexas.edu} appended automatically.
+
+% =====================================================================================
+\keep{16\baselineskip}
+\section{Status values and what to do}
+
+Every node, disk and path has a \emph{status}:
+
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily}l X@{}}
+\toprule
+\textrm{\textbf{\sffamily status}} & \textbf{\sffamily Meaning and what to do} \\
+\midrule
+ok & Answered normally. \\
+unreachable & Node is down or not on the network (``No route to host''). Nothing to do; tell the admin if it lasts. \\
+auth & SSH refused your key (fix your SSH setup, Section~2), or \emph{Host key verification
+failed}: you never logged in to that node before. Run \texttt{ssh} to it once and answer
+\texttt{yes}, or set \texttt{accept\_new\_host\_keys = true} under \texttt{[ssh]} in your config. \\
+timeout & The node answered too slowly (very overloaded, or a stuck network mount). Try again; \opt{--timeout 60} waits longer. \\
+error & The node answered, but something was missing; the reason is shown next to it. \\
+missing & A storage path does not exist. \\
+\bottomrule
+\end{tabularx}
+
+% =====================================================================================
+\section{Your own settings}
+
+Without a configuration file, \cs{} checks seismic1--23 and thunderhead-3 and the three shared
+storage areas. To change that, write your own copy of the settings:
+\begin{cmd}
+clusterstat config init      \# writes \~{}/.config/clusterstat/config.toml\\
+clusterstat config show      \# shows the settings in use
+\end{cmd}
+The file is short and commented. The parts you are most likely to edit:
+\begin{Verbatim}[fontsize=\small, frame=single, rulecolor=\color{gray!45}, framesep=2mm]
+nodes = ["seismic[1-23]", "thunderhead-3"]          # which nodes to check
+storage_paths = ["/home/s1", "/home/Mao_Lab", "/home/Mao_Data_Unbackedup"]
+
+[sample]
+seconds = 1.0        # CPU usage is measured over this interval
+
+[thresholds]
+cpu_warn = 30        # colours: yellow from here ...
+cpu_crit = 70        # ... red from here
+\end{Verbatim}
+Keys you delete keep their built-in values. \opt{--config FILE} uses another file for one run.
+
+% =====================================================================================
+\keep{12\baselineskip}
+\section{Scripts, notebooks and AI agents}
+
+\textbf{JSON output.} Every command accepts \opt{--json}. The tables are for people; scripts and
+AI agents should always use JSON. Example (shortened):
+\begin{cmd}
+clusterstat free -c 16 -m 64 -n 'seismic[16,18]' --json
+\end{cmd}
+\begin{Verbatim}[fontsize=\fontsize{7.5}{8.7}\selectfont, frame=single, rulecolor=\color{gray!45}, framesep=2mm]
+{ "schema": 1, "command": "free", "generated_at": "2026-12-08T23:31:35-06:00",
+  "request": {"cores": 16.0, "mem_gb": 64.0, "gpus": 0, ...},
+  "total_slots": 8,
+  "nodes_not_ok": [],
+  "nodes": [ {"node": "seismic18", "slots": 7, "free_cores": 128.0, "free_mem_gb": 475.7, ...},
+             {"node": "seismic16", "slots": 1, ...} ] }
+\end{Verbatim}
+
+\keep{6\baselineskip}
+\textbf{Exit codes} let a script react without reading the output:
+\texttt{0} it worked; \texttt{1} no node answered; \texttt{2} wrong arguments or settings;
+\texttt{3} \texttt{free} found no node that fits. For example:
+\begin{cmd}
+clusterstat free -c 32 -m 128 --json > fit.json || echo "no room right now"
+\end{cmd}
+
+\textbf{Python and Jupyter.} The same functions are available as a library:
+\begin{Verbatim}[fontsize=\small, frame=single, rulecolor=\color{gray!45}, framesep=2mm]
+import clusterstat as cs
+cfg   = cs.load_config()
+hosts = cs.resolve_hosts(cfg)               # or cs.resolve_hosts(cfg, ["seismic[1-5]"])
+nodes = cs.get_nodes(hosts, cfg)            # one dict per node
+cs.suggest(nodes, cores=16, mem_gb=64)      # same as `clusterstat free`
+cs.to_dataframe(nodes)                      # pandas table (needs pandas)
+\end{Verbatim}
+A ready-made notebook is in \texttt{examples/cluster\_check.ipynb} in the package folder.
+
+\textbf{AI agents} (Claude Code and others): point the agent to \texttt{AGENTS.md} in the package
+folder. It tells the agent which command answers which question, how to read the JSON, and to
+leave room for other users.
+
+% =====================================================================================
+\section{Good to know}
+
+\begin{itemize}
+  \item \textbf{Snapshot.} CPU use is measured over one second. A job that just started or is between
+        steps can look idle. Run the command twice if a number surprises you.
+  \item \textbf{Memory per user} adds up the memory of each process. Programs that share memory
+        between many processes (for example Python multiprocessing) are counted more than once, so treat
+        it as an upper limit.
+  \item \textbf{Units.} GB and TB are binary units ($1~\mathrm{GB} = 1024^3$ bytes), like \texttt{free} and \texttt{df -h}.
+  \item \textbf{Narrow terminals.} Tables are designed for about 90 columns; widen the window if
+        rows wrap, or use \opt{--json}.
+  \item \textbf{Shared storage} is checked from the machine you run on. If a network mount hangs,
+        that path shows \texttt{timeout} instead of freezing the command.
+  \item \textbf{Help.} \texttt{clusterstat <command> -h} lists every option. Questions, problems or ideas:
+        contact Hongrui Peng, or open an issue on the GitHub repository.
+\end{itemize}
+
+% =====================================================================================
+\section*{Command reference}
+\addcontentsline{toc}{section}{Command reference}
+
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{\linewidth}{@{}>{\ttfamily\raggedright\arraybackslash}p{0.3\linewidth} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textrm{\textbf{\sffamily Command / option}} & \textbf{\sffamily What it does} \\
+\midrule
+clusterstat [overview] & Nodes, one-line summary, shared storage (the default). \\
+clusterstat nodes & Node table only (plus swap and uptime in \opt{--json}). \\
+clusterstat procs & Processes per node and per user. \opt{-u USER}, \opt{--top N}, \opt{--sort cpu|mem|procs|active},
+  \opt{--by both|node|user}, \opt{--system}. \\
+clusterstat disks & Local disks of every node. \\
+clusterstat storage & Shared storage. \opt{-p PATH} checks other paths. \\
+clusterstat free & Nodes that fit a job. \opt{-c CORES}, \opt{-m GB}, \opt{-g GPUS}, \opt{--reserve-cores},
+  \opt{--reserve-mem}, \opt{--all}. \\
+clusterstat config & \opt{show} (default), \opt{path}, \opt{init [--force]}. \\
+\midrule
+-n, --nodes PATTERN & Check these nodes (repeatable). \\
+-x, --exclude PATTERN & Skip these nodes. \\
+--json & Machine-readable output. \\
+--csv FILE & Also save the table as CSV (\texttt{procs} writes a second \texttt{\_users} file). \\
+--strict & Exit with 1 if any node or path did not answer. \\
+--timeout S, --sample S & SSH time limit; length of the CPU measurement (default 1 s). \\
+--no-color, --config FILE & Plain tables; use another settings file. \\
+-h, --version & Help for any command; version. \\
+\bottomrule
+\end{tabularx}
+
+\normalsize
+
+\end{document}

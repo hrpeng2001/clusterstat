@@ -1,0 +1,40 @@
+[build-system]
+# hatchling builds without writing into the source folder, so other users can
+# `pip install` straight from a folder they cannot write to.
+requires = ["hatchling>=1.10"]
+build-backend = "hatchling.build"
+
+[project]
+name = "clusterstat"
+dynamic = ["version"]
+description = "SSH-based status checks for small Linux clusters: nodes, processes, disks, storage, and where a job fits."
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Hongrui Peng" }]
+requires-python = ">=3.8"
+dependencies = [
+    "rich>=10",
+    "tomli>=1.1; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+pandas = ["pandas"]
+test = ["pytest"]
+
+[project.scripts]
+clusterstat = "clusterstat.cli:main"
+
+[project.urls]
+Source = "https://github.com/hrpeng2001/clusterstat"
+
+[tool.hatch.version]
+path = "src/clusterstat/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/clusterstat"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "CHANGELOG.md", "LICENSE", "AGENTS.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

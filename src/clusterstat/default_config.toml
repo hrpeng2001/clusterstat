@@ -1,0 +1,55 @@
+# clusterstat configuration.
+#
+# clusterstat reads the first file it finds among:
+#   1. --config PATH
+#   2. $CLUSTERSTAT_CONFIG
+#   3. ~/.config/clusterstat/config.toml
+# and falls back to this built-in file. Keys you leave out keep the built-in value.
+# Write a copy to edit with:  clusterstat config init
+
+# Appended to node names that contain no dot ("seismic5" -> "seismic5.geo.utexas.edu").
+# Set to "" to use names exactly as written (e.g. aliases from ~/.ssh/config).
+domain = "geo.utexas.edu"
+
+# Nodes to query. "name[1-3,7]" expands to name1 name2 name3 name7.
+nodes = ["seismic[1-23]", "thunderhead-3"]
+
+# Shared filesystems checked with df from the machine you run clusterstat on.
+storage_paths = ["/home/s1", "/home/Mao_Lab", "/home/Mao_Data_Unbackedup"]
+
+[ssh]
+user = ""              # login name; "" = your ssh default
+connect_timeout = 5    # seconds to wait for the TCP/SSH handshake
+timeout = 25           # seconds for the whole remote command
+max_threads = 32       # nodes queried at once
+# true: accept a node's host key the first time you reach it (ssh StrictHostKeyChecking=accept-new),
+# instead of reporting "auth: Host key verification failed". A key that *changed* is still refused.
+accept_new_host_keys = false
+
+[sample]
+seconds = 1.0          # CPU usage is measured over this interval
+
+[procs]
+# Hidden from process tables unless --system: accounts with UID <= system_uid_max,
+# plus these names (service accounts with regular UIDs).
+system_uid_max = 999
+system_users = ["splunkfwd"]
+
+[disks]
+# Local (non-network) filesystems on each node are listed, except these.
+exclude_types = ["tmpfs", "devtmpfs", "squashfs", "overlay", "efivarfs", "vfat"]
+exclude_mount_prefixes = ["/boot", "/sys", "/run", "/snap"]
+
+[thresholds]
+# Colour levels (percent) for tables: below warn = green, warn..crit = yellow, >= crit = red.
+cpu_warn = 30
+cpu_crit = 70
+mem_warn = 30
+mem_crit = 70
+disk_warn = 75
+disk_crit = 90
+
+[free]
+# A GPU counts as free when its utilisation and memory use are at or below these.
+gpu_util_max = 10
+gpu_mem_max_pct = 10

@@ -1,0 +1,20 @@
+                    Processes by node  (user cores-busy RSS (processes/active))
+
+ Node       Status  Procs  Active  Busy cores  Top 3 users
+ ──────────────────────────────────────────────────────────────────────────────────────────────────
+ seismic14  ok        456       1         0.1  bob 0.0c 4.7G (16/0),  you 0.0c 0.0G (6/0),  alice
+                                               0.0c 0.1G (12/0)
+ seismic15  ok        539       0         0.1  you 0.0c 0.0G (6/0),  bob 0.0c 5.5G (18/0),  alice
+                                               0.0c 0.1G (12/0)
+ seismic16  ok        819      32        32.0  erin 32.0c 22.6G (39/32),  alice 0.0c 0.1G (12/0),
+                                               bob 0.0c 0.4G (4/0)
+
+                         Processes by user (summed over nodes)
+
+ User   Procs  Active  Busy cores  RSS GB  Nodes (busy cores)
+ ─────────────────────────────────────────────────────────────────────────────────────
+ erin      39      32        32.0    22.6  seismic16 32.0
+ bob       38       0         0.0    10.6  seismic14 0.0, seismic15 0.0, seismic16 0.0
+ you       17       0         0.0     0.1  seismic14 0.0, seismic15 0.0, seismic16 0.0
+ alice     36       0         0.0     0.2  seismic16 0.0, seismic14 0.0, seismic15 0.0
+
